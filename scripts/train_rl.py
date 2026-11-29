@@ -103,6 +103,10 @@ def main():
         print(f"Resuming from {latest_path}")
         model = PPO.load(str(latest_path), env=vec_env, tensorboard_log=str(LOG_DIR))
     else:
+        # Lightweight policy for ESP32: [16, 16] hidden layers.
+        # ~401 params (~1.6 KB flash) vs ~4.7k for the old [64, 64].
+        # Separate pi/vf nets so the critic can stay a touch larger if needed.
+        policy_kwargs = dict(net_arch=dict(pi=[16, 16], vf=[16, 16]))
         model = PPO(
             "MlpPolicy",
             vec_env,
@@ -113,6 +117,7 @@ def main():
             gamma=0.99,
             gae_lambda=0.95,
             ent_coef=0.001,
+            policy_kwargs=policy_kwargs,
             tensorboard_log=str(LOG_DIR),
         )
 

@@ -73,10 +73,11 @@ class TwoWheeledBalanceEnv(gym.Env):
         randomize_torque=False,
         randomize_latency=False,
         action_delay_steps=0,
+        model_path=None,
     ):
         super().__init__()
 
-        self.model = mujoco.MjModel.from_xml_path(MODEL_PATH)
+        self.model = mujoco.MjModel.from_xml_path(model_path or MODEL_PATH)
         self.data = mujoco.MjData(self.model)
         self.physics_dt = self.model.opt.timestep
         self.dt = self.physics_dt * FRAME_SKIP  # 0.010s (100 Hz)
@@ -98,6 +99,7 @@ class TwoWheeledBalanceEnv(gym.Env):
         self._imu_pitch_rate_bias = 0.0
         self._torque_scale = 1.0
         self._current_latency_steps = 0
+        self.yaw_torque = 0.0  # N*m differential steering torque (+ = turn left)
         self._viewer = None
 
         # ---- ids ----
@@ -169,7 +171,10 @@ class TwoWheeledBalanceEnv(gym.Env):
     # ------------------------------------------------------------
     def _get_pitch(self):
         R = self.data.xmat[self.base_id].reshape(3, 3)
-        return math.atan2(-R[2, 0], R[0, 0])
+        # Yaw-invariant: use the horizontal length of the body x-axis, not
+        # R[0,0] (= cos(yaw)*cos(pitch)), which broke pitch once the robot turned.
+        # Identical to the old formula at yaw = 0.
+        return math.atan2(-R[2, 0], math.hypot(R[0, 0], R[1, 0]))
 
     def _get_pitch_rate(self):
         return self.data.qvel[self.base_dof_adr + 4]
@@ -323,6 +328,12 @@ class TwoWheeledBalanceEnv(gym.Env):
         # Apply symmetric balance torque with torque randomization
         left_torque = u_applied * self.left_torque_limit * self._torque_scale
         right_torque = u_applied * self.right_torque_limit * self._torque_scale
+
+        # Optional steering: differential torque set from outside the policy
+        # (e.g. a yaw-rate controller in play_rl.py). Sum torque (pitch) is
+        # unchanged, so the balance policy keeps working. 0 during training.
+        left_torque -= self.yaw_torque
+        right_torque += self.yaw_torque
 
         self.data.ctrl[self.left_motor_id] = left_torque
         self.data.ctrl[self.right_motor_id] = right_torque
