@@ -27,6 +27,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from envs.balancing_robot_env import TwoWheeledBalanceEnv  # noqa: E402
+from envs.studio_scene import STUDIO_SCENE_PATH, apply_studio_look  # noqa: E402
 from stable_baselines3 import PPO  # noqa: E402
 
 
@@ -44,6 +45,31 @@ SPEED_STEP = 0.05
 TURN_STEP = 0.25
 MAX_SPEED = 0.5
 MAX_TURN = 1.5
+
+# Navigation controllers wrapped around the balance-only policy.
+# Steering: yaw-rate P-loop on the left/right torque difference (pitch-neutral).
+YAW_KP = 0.1            # N*m per rad/s of yaw-rate error (0.2 made wheels chatter)
+YAW_TORQUE_MAX = 0.5    # N*m
+YAW_LPF = 0.2           # low-pass on yaw torque (0..1, smaller = smoother)
+# Driving: velocity PI-loop -> small lean setpoint, fed to the policy as a
+# pitch offset. The policy balances around that lean, so the robot rolls.
+VEL_KP = 1.0            # rad of lean per m/s of speed error
+VEL_KI = 1.0
+VEL_I_MAX = 0.3
+LEAN_MAX = 0.2          # rad (~11 deg)
+
+
+def policy_obs(obs, lean):
+    """Obs as the balance policy expects it while navigating.
+
+    - Wheel speeds averaged: training never saw left != right, so raw values
+      during a turn are out-of-distribution and make the policy fall.
+    - Pitch shifted by the lean setpoint from the velocity loop.
+    """
+    o = obs.copy()
+    o[3] = o[4] = 0.5 * (o[3] + o[4])
+    o[0] -= lean
+    return o
 
 running = True
 manual_push_triggered = False
@@ -80,6 +106,10 @@ def main():
                         help="Enable random action latency buffer (0-20ms).")
     parser.add_argument("--action-delay-steps", type=int, default=0,
                         help="Fixed action latency delay in steps (1 step = 10ms).")
+    parser.add_argument("--balance-only", action="store_true", default=False,
+                        help="Pure policy: no arrow-key drive/turn loops, raw obs to the policy.")
+    parser.add_argument("--studio", action="store_true", default=False,
+                        help="Use the studio presentation scene (new floor + background).")
     args = parser.parse_args()
 
     signal.signal(signal.SIGINT, handle_sigint)
@@ -101,34 +131,44 @@ def main():
         randomize_torque=args.randomize_torque,
         randomize_latency=args.randomize_latency,
         action_delay_steps=args.action_delay_steps,
+        model_path=STUDIO_SCENE_PATH if args.studio else None,
     )
+    if args.studio:
+        apply_studio_look(env.model)
 
     cmd_speed = args.target_vel
+    cmd_yaw = args.target_yaw_rate
+    vel_i = 0.0
 
     def key_callback(keycode):
-        nonlocal cmd_speed
+        nonlocal cmd_speed, cmd_yaw
         global manual_push_triggered, reset_triggered
 
         if keycode == KEY_UP:
             cmd_speed = float(np.clip(cmd_speed + SPEED_STEP, -MAX_SPEED, MAX_SPEED))
         elif keycode == KEY_DOWN:
             cmd_speed = float(np.clip(cmd_speed - SPEED_STEP, -MAX_SPEED, MAX_SPEED))
+        elif keycode == KEY_LEFT:
+            cmd_yaw = float(np.clip(cmd_yaw + TURN_STEP, -MAX_TURN, MAX_TURN))
+        elif keycode == KEY_RIGHT:
+            cmd_yaw = float(np.clip(cmd_yaw - TURN_STEP, -MAX_TURN, MAX_TURN))
         elif keycode == KEY_ENTER:
             cmd_speed = 0.0
+            cmd_yaw = 0.0
         elif keycode in (KEY_SPACE, KEY_P):
             manual_push_triggered = True
         elif keycode == KEY_R:
             reset_triggered = True
 
     obs, _ = env.reset()
-    env.target_vel = cmd_speed
 
     print("\n=======================================================")
     print("  Two-Wheeled Robot - Balance & Drive Controller")
     print("=======================================================")
     print("Click inside the MuJoCo viewer window and use:")
     print("  UP / DOWN     : Forward / Backward speed command (m/s)")
-    print("  ENTER         : Stop (reset target speed to 0.0)")
+    print("  LEFT / RIGHT  : Turn left / right (yaw rate, rad/s)")
+    print("  ENTER         : Stop (speed and turn to 0)")
     print("  SPACE / P     : Push the robot with a hard impulse shock!")
     print("  R             : Reset robot")
     print("  Ctrl+C        : Quit")
@@ -148,6 +188,7 @@ def main():
                 if reset_triggered:
                     reset_triggered = False
                     obs, _ = env.reset()
+                    vel_i = 0.0
 
                 # Manual push injection from user keystroke
                 if manual_push_triggered:
@@ -162,10 +203,36 @@ def main():
                     env._active_push_force = np.array([fx, fy, 0.0, 0.0, 0.0, tz], dtype=np.float64)
                     print(f"\n[PUSH] Applied {push_mag:.1f}N hard impulse disturbance!")
 
-                env.target_vel = cmd_speed
-                obs[5] = cmd_speed
+                # Speed command ramps inside the env, same as in training.
+                env._target_vel_goal = cmd_speed
 
-                action, _ = model.predict(obs, deterministic=True)
+                # Each loop runs only while its command is active; standing
+                # still = pure policy, which is jitter-free.
+                # Velocity PI loop -> lean setpoint for the policy.
+                if cmd_speed != 0.0 or abs(env.target_vel) > 1e-3:
+                    vel_err = env.target_vel - env._get_forward_speed()
+                    vel_i = float(np.clip(vel_i + vel_err * env.dt, -VEL_I_MAX, VEL_I_MAX))
+                    lean = float(np.clip(VEL_KP * vel_err + VEL_KI * vel_i, -LEAN_MAX, LEAN_MAX))
+                else:
+                    vel_i = 0.0
+                    lean = 0.0
+
+                # Yaw-rate P loop -> smoothed differential wheel torque.
+                if cmd_yaw != 0.0:
+                    yaw_target = float(np.clip(
+                        YAW_KP * (cmd_yaw - env._get_yaw_rate()), -YAW_TORQUE_MAX, YAW_TORQUE_MAX
+                    ))
+                else:
+                    yaw_target = 0.0
+                env.yaw_torque += YAW_LPF * (yaw_target - env.yaw_torque)
+
+                if args.balance_only:
+                    # Exactly as in training: no navigation loops, raw obs.
+                    env._target_vel_goal = 0.0
+                    env.yaw_torque = 0.0
+                    action, _ = model.predict(obs, deterministic=True)
+                else:
+                    action, _ = model.predict(policy_obs(obs, lean), deterministic=True)
                 obs, reward, terminated, truncated, info = env.step(action)
                 viewer.sync()
 
@@ -173,7 +240,7 @@ def main():
                 print(
                     f"\rpitch={np.degrees(info['pitch']):+5.1f}° | "
                     f"v={info.get('forward_velocity', 0.0):+5.2f}/{cmd_speed:+4.2f} m/s | "
-                    f"wheel_avg={info.get('wheel_avg', 0.0):+5.2f} rad/s{push_str}   ",
+                    f"yaw={info['yaw_rate']:+5.2f}/{cmd_yaw:+4.2f} rad/s{push_str}   ",
                     end="",
                     flush=True,
                 )
@@ -181,6 +248,7 @@ def main():
                 if terminated:
                     print("\nRobot tipped past limit! Resetting...")
                     obs, _ = env.reset()
+                    vel_i = 0.0
 
                 remaining = env.dt - (time.time() - step_start)
                 if remaining > 0:
