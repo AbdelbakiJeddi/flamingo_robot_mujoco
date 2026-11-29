@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- ================================================================ -->
+<!-- STUDIO SCENE: presentation environment for the robot.            -->
+<!-- Robot is two_wheeled.xml, included unchanged (same physics as    -->
+<!-- training). This file only adds floor texture, background,        -->
+<!-- lighting and cameras.                                            -->
+<!--                                                                  -->
+<!-- two_wheeled.xml already owns the "ground" plane and its          -->
+<!-- "ground_material"; scripts/record_demo.py re-skins that material -->
+<!-- with floor_tex at load time (apply_studio_look), so no second    -->
+<!-- floor geom and no change to contacts.                            -->
+<!-- ================================================================ -->
+
+<mujoco model="balancia_studio">
+
+    <include file="two_wheeled.xml"/>
+
+    <visual>
+        <quality shadowsize="4096" offsamples="8"/>
+        <global offwidth="1920" offheight="1080"/>
+        <headlight ambient="0.35 0.35 0.35" diffuse="0.25 0.25 0.25"
+                   specular="0.1 0.1 0.1"/>
+        <map zfar="30" haze="0.4"/>
+        <rgba haze="0.82 0.86 0.92 1"/>
+    </visual>
+
+    <asset>
+        <!-- Background: soft blue-gray gradient sky -->
+        <texture name="skybox" type="skybox" builtin="gradient"
+                 rgb1="0.55 0.62 0.72" rgb2="0.90 0.93 0.97"
+                 width="512" height="3072"/>
+
+        <!-- Floor: light checker tiles with thin edge lines -->
+        <texture name="floor_tex" type="2d" builtin="checker"
+                 rgb1="0.50 0.53 0.58" rgb2="0.62 0.65 0.70"
+                 width="512" height="512" mark="edge" markrgb="0.6 0.6 0.62"/>
+    </asset>
+
+    <worldbody>
+        <!-- Even directional key light with shadows + soft fill -->
+        <light name="key_light" directional="true" pos="1.4 1.0 2.2"
+               dir="-0.5 -0.35 -0.9" diffuse="0.55 0.55 0.54"
+               specular="0.25 0.25 0.25" castshadow="true"/>
+        <light name="fill_light" mode="targetbodycom" target="base_link"
+               pos="-1.6 -0.8 1.6" diffuse="0.30 0.32 0.36"
+               specular="0.1 0.1 0.1" castshadow="false" cutoff="70"/>
+
+        <!-- Cameras (track the robot) -->
+        <camera name="hero" mode="trackcom" pos="0.40 -0.45 0.25"
+                xyaxes="0.75 0.66 0 -0.25 0.28 0.93"/>
+        <camera name="profile" mode="trackcom" pos="0.0 -0.55 0.10"
+                xyaxes="1 0 0 0 0.15 0.99"/>
+        <camera name="chase" mode="trackcom" pos="-0.50 0.0 0.22"
+                xyaxes="0 -1 0 0.4 0 0.92"/>
+        <camera name="overview" mode="fixed" pos="1.2 -1.2 1.0"
+                xyaxes="0.71 0.71 0 -0.41 0.41 0.82"/>
+    </worldbody>
+
+</mujoco>
