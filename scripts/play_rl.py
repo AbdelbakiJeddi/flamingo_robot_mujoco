@@ -1,15 +1,19 @@
 """
-Load a trained PPO model and watch it balance and recover from pushes in MuJoCo.
+Load a trained PPO model and watch it balance, drive, and recover from pushes in MuJoCo.
 
 Interactive Keyboard Controls (click on the MuJoCo viewer window):
+    UP / DOWN    : increase / decrease forward speed command (m/s)
+    LEFT / RIGHT : turn left / right (yaw rate, rad/s)
+    ENTER        : stop (reset speed and turn targets to 0)
     SPACE or P   : deliver a strong impulse push to test live recovery
     R            : reset robot state
     Ctrl+C       : quit
 
 Usage:
     python scripts/play_rl.py
-    python scripts/play_rl.py --model trained_models/ppo_balance_latest.zip
-    python scripts/play_rl.py --enable-pushes
+    python scripts/play_rl.py --studio
+    python scripts/play_rl.py --balance-only
+    python scripts/play_rl.py --model trained_models/ppo_balance_latest.zip --enable-pushes
 """
 
 import argparse
@@ -19,17 +23,14 @@ import sys
 import threading
 import time
 from pathlib import Path
-import numpy as np
+
 import mujoco
 import mujoco.viewer
+import numpy as np
+from stable_baselines3 import PPO
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT))
-
-from envs.balancing_robot_env import TwoWheeledBalanceEnv  # noqa: E402
-from envs.studio_scene import STUDIO_SCENE_PATH, apply_studio_look  # noqa: E402
-from stable_baselines3 import PPO  # noqa: E402
-
+from balancia_mujoco import PROJECT_ROOT
+from balancia_mujoco.envs import STUDIO_SCENE_PATH, TwoWheeledBalanceEnv, apply_studio_look
 
 # GLFW key codes
 KEY_SPACE = 32

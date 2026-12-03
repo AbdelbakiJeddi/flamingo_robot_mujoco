@@ -7,20 +7,14 @@ Usage:
 """
 
 import argparse
-import sys
-from pathlib import Path
-
-# Make the sibling "envs" package importable regardless of cwd
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT))
-
-from envs.balancing_robot_env import TwoWheeledBalanceEnv  # noqa: E402
 
 from stable_baselines3 import PPO
-from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.callbacks import CheckpointCallback
+from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 
+from balancia_mujoco import PROJECT_ROOT
+from balancia_mujoco.envs import TwoWheeledBalanceEnv
 
 MODEL_DIR = PROJECT_ROOT / "trained_models"
 LOG_DIR = PROJECT_ROOT / "logs"
@@ -80,7 +74,10 @@ def main():
     print(f"Parallel Envs:       {args.n_envs}")
     print(f"Randomize Speed:     {args.randomize_commands} (tracks dynamic target_vel)")
     print(f"Push Disturbances:   {args.enable_pushes}")
-    print(f"Domain Randomize:    {args.randomize_domain or args.randomize_imu or args.randomize_torque or args.randomize_latency}")
+    any_dr = (
+        args.randomize_domain or args.randomize_imu or args.randomize_torque or args.randomize_latency
+    )
+    print(f"Domain Randomize:    {any_dr}")
     print(f"  ├─ IMU Bias:       {args.randomize_domain or args.randomize_imu}")
     print(f"  ├─ Torque Scale:   {args.randomize_domain or args.randomize_torque}")
     print(f"  └─ Action Latency: {args.randomize_domain or args.randomize_latency}")

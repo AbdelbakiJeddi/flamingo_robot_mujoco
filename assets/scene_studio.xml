@@ -7,8 +7,8 @@
 <!-- lighting and cameras.                                            -->
 <!--                                                                  -->
 <!-- two_wheeled.xml already owns the "ground" plane and its          -->
-<!-- "ground_material"; scripts/record_demo.py re-skins that material -->
-<!-- with floor_tex at load time (apply_studio_look), so no second    -->
+<!-- "ground_material"; apply_studio_look() re-skins that material         -->
+<!-- with floor_tex at load time, so no second floor geom and no        -->
 <!-- floor geom and no change to contacts.                            -->
 <!-- ================================================================ -->
 

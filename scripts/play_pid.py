@@ -1,24 +1,20 @@
-from pathlib import Path
 import math
 import os
 import signal
 import threading
 import time
 
-import numpy as np
 import mujoco
 import mujoco.viewer
+import numpy as np
 
+from balancia_mujoco import ASSETS_DIR
 
 # ============================================================
 # MODEL
 # ============================================================
 
-MODEL_PATH = str(
-    Path(__file__).resolve().parents[1]
-    / "assets"
-    / "two_wheeled.xml"
-)
+MODEL_PATH = str(ASSETS_DIR / "two_wheeled.xml")
 
 model = mujoco.MjModel.from_xml_path(MODEL_PATH)
 data = mujoco.MjData(model)
@@ -130,7 +126,7 @@ signal.signal(signal.SIGINT, handle_sigint)
 
 def get_pitch():
     R = data.xmat[base_id].reshape(3, 3)
-    return math.atan2(-R[2, 0], R[0, 0])
+    return math.atan2(-R[2, 0], math.hypot(R[0, 0], R[1, 0]))
 
 
 def get_pitch_rate():

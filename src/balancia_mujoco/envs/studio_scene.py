@@ -7,13 +7,11 @@ skybox, floor texture, lights and cameras. The robot file already owns the
 here after loading. Physics (contacts, masses, robot geometry) is untouched.
 """
 
-from pathlib import Path
-
 import mujoco
 
-STUDIO_SCENE_PATH = str(
-    Path(__file__).resolve().parents[1] / "assets" / "scene_studio.xml"
-)
+from balancia_mujoco.paths import ASSETS_DIR
+
+STUDIO_SCENE_PATH = str(ASSETS_DIR / "scene_studio.xml")
 
 
 def apply_studio_look(model):

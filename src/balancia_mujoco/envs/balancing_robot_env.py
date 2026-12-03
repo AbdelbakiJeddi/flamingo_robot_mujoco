@@ -10,23 +10,22 @@ Control Decimation:
     Policy control rate = 100 Hz (FRAME_SKIP = 5).
     Decimation eliminates high-frequency 500 Hz chattering and wiggling.
 
-Observation Space (4,):
-    [pitch, pitch_rate, left_wheel_velocity, right_wheel_velocity]
+Observation Space (6,):
+    [pitch, pitch_rate, forward_vel, left_wheel_vel, right_wheel_vel, target_vel]
 """
 
-from pathlib import Path
 import math
 from collections import deque
+from contextlib import suppress
 
-import numpy as np
 import gymnasium as gym
-from gymnasium import spaces
 import mujoco
+import numpy as np
+from gymnasium import spaces
 
+from balancia_mujoco.paths import ASSETS_DIR
 
-MODEL_PATH = str(
-    Path(__file__).resolve().parents[1] / "assets" / "two_wheeled.xml"
-)
+MODEL_PATH = str(ASSETS_DIR / "two_wheeled.xml")
 
 TIP_THRESHOLD = math.radians(35.0)
 MAX_EPISODE_STEPS = 1000        # 1000 steps @ 100 Hz = 10.0 seconds
@@ -198,7 +197,8 @@ class TwoWheeledBalanceEnv(gym.Env):
 
         if self.randomize_imu:
             pitch_obs = pitch + self._imu_pitch_bias + float(self.np_random.normal(0, IMU_PITCH_NOISE_STD))
-            pitch_rate_obs = pitch_rate + self._imu_pitch_rate_bias + float(self.np_random.normal(0, IMU_PITCH_RATE_NOISE_STD))
+            rate_noise = float(self.np_random.normal(0, IMU_PITCH_RATE_NOISE_STD))
+            pitch_rate_obs = pitch_rate + self._imu_pitch_rate_bias + rate_noise
         else:
             pitch_obs = pitch
             pitch_rate_obs = pitch_rate
@@ -432,11 +432,9 @@ class TwoWheeledBalanceEnv(gym.Env):
 
 
 # Optional registration
-try:
+with suppress(gym.error.Error):
     gym.register(
         id="TwoWheeledBalance-v0",
-        entry_point="envs.balancing_robot_env:TwoWheeledBalanceEnv",
+        entry_point="balancia_mujoco.envs.balancing_robot_env:TwoWheeledBalanceEnv",
         max_episode_steps=MAX_EPISODE_STEPS,
     )
-except gym.error.Error:
-    pass

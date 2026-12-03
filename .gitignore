@@ -9,6 +9,8 @@ __pycache__/
 dist/
 build/
 *.egg
+.pytest_cache/
+.ruff_cache/
 
 # Virtual envs
 env_mujoco/
@@ -17,10 +19,11 @@ venv/
 env/
 *.lock
 
-# Training artifacts & docs - keep repo lean (only envs/scripts/test/assets tracked)
-docs/
+# Training & media artifacts
 trained_models/
 logs/
+media/*
+!media/demo.gif
 tensorboard/
 wandb/
 *.tfevents.*

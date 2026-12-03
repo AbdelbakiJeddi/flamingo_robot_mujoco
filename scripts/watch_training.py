@@ -1,13 +1,13 @@
-import sys
+"""Auto-reload and render the latest PPO checkpoint while training runs."""
+
 import time
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PROJECT_ROOT))
+from stable_baselines3 import PPO
 
-from stable_baselines3 import PPO  # noqa: E402
+from balancia_mujoco import PROJECT_ROOT
+from balancia_mujoco.envs import TwoWheeledBalanceEnv
 
-from envs.balancing_robot_env import TwoWheeledBalanceEnv  # noqa: E402
 MODEL_PATH = PROJECT_ROOT / "trained_models" / "ppo_balance_latest.zip"
 
 # How many env steps to watch before checking disk for a newer checkpoint.
