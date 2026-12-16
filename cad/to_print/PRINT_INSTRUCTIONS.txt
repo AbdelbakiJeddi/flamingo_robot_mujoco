@@ -1,0 +1,79 @@
+BALANCING ROBOT - 3D PRINT JOB
+==============================
+
+PARTS TO PRINT
+--------------
+File                       Qty  Size (mm)            Notes
+BaseDeck_motors.stl         1   100 x 64 x 18.5      motor mounts point UP (already oriented)
+MidDeck_electronics.stl     1   100 x 64 x 10        4 posts point UP
+TopDeck_battery.stl         1   100 x 64 x 34        plate on the bed, 4 legs point UP
+Spacer_x4.stl               4   7 x 7 x 30           print 4 copies, standing up
+
+All files are already oriented for printing. Do NOT rotate them.
+Units are millimetres. Do NOT scale.
+
+SETTINGS
+--------
+- Material: PETG preferred (tougher, robot will fall a lot). PLA is OK.
+- Supports: NONE needed. Please turn supports OFF.
+- Layer height: 0.2 mm
+- Walls / perimeters: 4
+- Top and bottom layers: 5
+- Infill: 40 % (gyroid or grid)
+- Spacers and the legs of TopDeck: 100 % infill (or 6 walls): screws self-tap into them
+- Brim: 5 mm on BaseDeck_motors, TopDeck_battery and spacers (helps them stay on the bed)
+- Estimated material: about 70-90 g in total
+
+PLEASE CHECK (important)
+------------------------
+1. Dimensional accuracy: holes must come out the right size.
+   - Corner holes of the decks: 3.4 mm (M3 screws must pass freely)
+   - Holes in the spacers, the legs and the 4 perfboard posts: 2.8 mm
+     (nylon M3 screws thread into these: do NOT enlarge them)
+   - Motor bracket slots: 2.4 mm wide (M2 screws must pass)
+   - Shaft slot in the motor end walls: 4.8 mm
+   If the printer usually makes holes small, use hole/XY compensation.
+2. First layer flat and well stuck: the plates are wide and thin and can warp.
+3. No elephant foot on the plates (bottom edge bulging).
+4. Clean the slots (zip-tie slots, wire slots): no strings or blobs inside.
+
+------------------------------------------------------------
+
+ROBOT D'EQUILIBRE - IMPRESSION 3D
+=================================
+
+PIECES A IMPRIMER
+-----------------
+Fichier                    Qte  Taille (mm)          Remarques
+BaseDeck_motors.stl         1   100 x 64 x 18.5      supports moteurs vers le HAUT (deja oriente)
+MidDeck_electronics.stl     1   100 x 64 x 10        4 plots vers le HAUT
+TopDeck_battery.stl         1   100 x 64 x 34        plaque sur le plateau, 4 pieds vers le HAUT
+Spacer_x4.stl               4   7 x 7 x 30           imprimer 4 exemplaires, debout
+
+Tous les fichiers sont deja orientes. NE PAS les tourner.
+Unites en millimetres. NE PAS mettre a l'echelle.
+
+REGLAGES
+--------
+- Matiere : PETG de preference (plus solide, le robot va tomber). PLA possible.
+- Supports : AUCUN. Desactiver les supports.
+- Hauteur de couche : 0.2 mm
+- Parois / perimetres : 4
+- Couches dessus / dessous : 5
+- Remplissage : 40 % (gyroide ou grille)
+- Entretoises et pieds du TopDeck : 100 % de remplissage (ou 6 parois) : les vis se vissent dedans
+- Bordure (brim) : 5 mm sur BaseDeck_motors, TopDeck_battery et les entretoises
+- Matiere estimee : environ 70-90 g au total
+
+A VERIFIER (important)
+----------------------
+1. Precision des dimensions : les trous doivent avoir la bonne taille.
+   - Trous des coins des plaques : 3.4 mm (les vis M3 doivent passer librement)
+   - Trous des entretoises, des pieds et des 4 plots de la plaque a trous : 2.8 mm
+     (les vis M3 en nylon s'y vissent : NE PAS les agrandir)
+   - Fentes des supports moteur : 2.4 mm de large (vis M2)
+   - Fente de l'axe moteur : 4.8 mm
+   Si l'imprimante fait des trous trop petits, utiliser la compensation XY / trous.
+2. Premiere couche plate et bien collee : les plaques peuvent se deformer.
+3. Pas de "patte d'elephant" sur le bas des plaques.
+4. Fentes propres (fentes colliers, fentes fils) : pas de fils ni de bavures.

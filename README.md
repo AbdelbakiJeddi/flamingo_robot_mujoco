@@ -9,6 +9,7 @@ Two-wheeled self-balancing robot trained with PPO (Stable-Baselines3) in MuJoCo,
 | Path | Purpose |
 | --- | --- |
 | `assets/` | MuJoCo robot model (`two_wheeled.xml`) and studio scene (`scene_studio.xml`) |
+| `cad/` | FreeCAD model, STEP, STL parts, and 3D-printing instructions |
 | `src/balancia_mujoco/envs/` | Gymnasium environment (`TwoWheeledBalance-v0`) and studio scene helper |
 | `scripts/` | Training, RL/PID/model viewers, and checkpoint cleanup utilities |
 | `tests/` | Environment and scene tests |
